@@ -225,6 +225,21 @@ if [[ -n "${EXTENSIONS_PAYLOAD_OVERRIDE:-}" ]]; then
             echo "OPCT-512: WARNING: no component tags found in ${EXTENSIONS_PAYLOAD_OVERRIDE}; component extraction may target the original registry"
         fi
     else
+        if [[ "${RUN_MODE:-}" == "upgrade" ]]; then
+            # On upgrade the override comes from UPGRADE_RELEASES: if the
+            # payload cannot be read the external binary extraction would
+            # hang against the unreachable original registry and surface
+            # as an opaque timeout much later. Partners following the
+            # disconnected installation guide must point the upgrade at a
+            # mirror reachable from the cluster, so fail fast with the
+            # actionable message instead.
+            echo "ERROR: unable to read the upgrade target payload ${UPGRADE_RELEASES:-}."
+            echo "On disconnected environments the upgrade target must be mirrored to a registry"
+            echo "reachable from the cluster - see the upgrade section of the disconnected"
+            echo "installation guide:"
+            echo "https://redhat-openshift-ecosystem.github.io/opct/guides/cluster-validation/installation-disconnected/"
+            exit 1
+        fi
         echo "OPCT-512: WARNING: unable to read image-references from ${EXTENSIONS_PAYLOAD_OVERRIDE}; component extraction may target the original registry"
     fi
 fi
